@@ -101,7 +101,15 @@ class CodeAnalyzer(ast.NodeVisitor):
                     "function": node.name,
                     "severity": "Low",
                 })
-
+        for parameter in self.current_scope["parameters"]:
+            if parameter not in self.current_scope["used_variables"]:
+                self.potential_errors.append({
+            "error": "Potential unused parameter",
+            "parameter": parameter,
+            "function": node.name,
+            "line": node.lineno,
+            "severity": "Low"
+        })
         # Names read in this function may refer to variables of the enclosing
         # function (closures), so pass them up to avoid false "unused" reports
         if previous_scope is not None:
@@ -115,7 +123,7 @@ class CodeAnalyzer(ast.NodeVisitor):
 
                 if name not in local_names:
                      previous_scope["used_variables"].append(name)
-
+        
         # Restore the enclosing scope
         self.current_scope = previous_scope
     def _add_parameter(self, arg, function_name):
