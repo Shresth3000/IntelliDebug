@@ -1,12 +1,9 @@
 from app.engines.static_analyzer import analyze_code
 
 code = """
-def function_one():
-    x = 10
-    print(x)
-
-def function_two():
-    x = 20
+def example(a, b=10, *args, c, **kwargs):
+    result = a + b
+    return result
 """
 result = analyze_code(code)
 

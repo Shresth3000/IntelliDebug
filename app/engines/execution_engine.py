@@ -67,7 +67,7 @@ def execute_code(file_path):
 
     return {
     "status": status,
-    "stdout": stdout.splitlines()[0],
+    "stdout": stdout,
     "stderr": stderr,
     "exception_type": exception_type,
     "execution_time": round(execution_time, 4)

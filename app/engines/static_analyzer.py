@@ -40,7 +40,7 @@ class CodeAnalyzer(ast.NodeVisitor):
     def __init__(self):
         # Findings reported to the user (unused variables, division, ...)
         self.potential_errors = []
-
+        self.parameters = []
         # Collected code elements
         self.functions = []
         self.function_calls = []
@@ -51,6 +51,7 @@ class CodeAnalyzer(ast.NodeVisitor):
         # Tracks the function currently being visited (None at module level).
         # Holds the variables assigned and the variables read inside it.
         self.current_scope = None
+        
 
     # ------------------------------------------------------------------
     # Functions
@@ -70,8 +71,23 @@ class CodeAnalyzer(ast.NodeVisitor):
             "name": node.name,
             "variables": [],       # names assigned in this function
             "used_variables": [],  # names read in this function
+            "parameters":[],
         }
+        # Normal positional parameters
+        for arg in node.args.args:
+            self._add_parameter(arg, node.name)
 
+        # Keyword-only parameters
+        for arg in node.args.kwonlyargs:
+            self._add_parameter(arg, node.name) 
+
+        # *args
+        if node.args.vararg:
+            self._add_parameter(node.args.vararg, node.name)
+
+        # **kwargs
+        if node.args.kwarg:
+            self._add_parameter(node.args.kwarg, node.name)
         # Visit the function body (fills in the scope above)
         self.generic_visit(node)
 
@@ -89,13 +105,27 @@ class CodeAnalyzer(ast.NodeVisitor):
         # Names read in this function may refer to variables of the enclosing
         # function (closures), so pass them up to avoid false "unused" reports
         if previous_scope is not None:
-            previous_scope["used_variables"].extend(
-                self.current_scope["used_variables"]
-            )
+
+            local_names = {
+            variable["name"]
+            for variable in self.current_scope["variables"]
+            }
+            local_names.update(self.current_scope["parameters"])
+            for name in self.current_scope["used_variables"]:
+
+                if name not in local_names:
+                     previous_scope["used_variables"].append(name)
 
         # Restore the enclosing scope
         self.current_scope = previous_scope
+    def _add_parameter(self, arg, function_name):
+            self.current_scope["parameters"].append(arg.arg)
 
+            self.parameters.append({
+            "name": arg.arg,
+            "function": function_name,
+            "line": arg.lineno
+        })
     def visit_FunctionDef(self, node):
         """Handle a regular function definition."""
         self._visit_function(node)
@@ -249,6 +279,7 @@ def analyze_code(source_code):
         "conditions": analyzer.conditions,
         "complexities": calculate_complexity(source_code),
         "potential_errors": analyzer.potential_errors,
+        "parameters": analyzer.parameters,
     }
 
 
